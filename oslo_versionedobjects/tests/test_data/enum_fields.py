@@ -30,7 +30,7 @@ class EnumFieldsObject(base.VersionedObject):
         # valid value type.
         'status': StatusField(),
         'state': fields.EnumField(['pending', 'running', 'done']),
-        'nullable_status': StatusField(nullable=True),
+        'nullable_status': StatusField(nullable=True, default=None),
     }
 
 

@@ -23,7 +23,10 @@ class BasicFieldsObject(base.VersionedObject):
         'count': fields.IntegerField(),
         'ratio': fields.FloatField(),
         'active': fields.BooleanField(),
-        'created_at': fields.DateTimeField(nullable=True),
+        'created_at': fields.DateTimeField(nullable=True, default=None),
+        'nullable_string': fields.Field[str](
+            fields.String(), nullable=True, default=None
+        ),
     }
 
 
@@ -34,3 +37,4 @@ reveal_type(obj.count)  # N: Revealed type is "int"
 reveal_type(obj.ratio)  # N: Revealed type is "float"
 reveal_type(obj.active)  # N: Revealed type is "bool"
 reveal_type(obj.created_at)  # N: Revealed type is "datetime.datetime | None"
+reveal_type(obj.nullable_string)  # N: Revealed type is "Any"

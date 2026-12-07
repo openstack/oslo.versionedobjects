@@ -180,14 +180,14 @@ class UnspecifiedDefault:
 class Field(Generic[T]):
     _type: FieldType[T]
     _nullable: bool
-    _default: T | type[UnspecifiedDefault]
+    _default: T | type[UnspecifiedDefault] | None
     _read_only: bool
 
     def __init__(
         self,
         field_type: FieldType[T],
         nullable: bool = False,
-        default: T | type[UnspecifiedDefault] = UnspecifiedDefault,
+        default: T | type[UnspecifiedDefault] | None = UnspecifiedDefault,
         read_only: bool = False,
     ) -> None:
         self._type = field_type
@@ -216,7 +216,7 @@ class Field(Generic[T]):
         return self._nullable
 
     @property
-    def default(self) -> T | type[UnspecifiedDefault]:
+    def default(self) -> T | type[UnspecifiedDefault] | None:
         return self._default
 
     @property
@@ -1307,7 +1307,7 @@ class AutoTypedField(Field[T]):
     def __init__(
         self,
         nullable: bool = False,
-        default: T | type[UnspecifiedDefault] = UnspecifiedDefault,
+        default: T | type[UnspecifiedDefault] | None = UnspecifiedDefault,
         read_only: bool = False,
     ) -> None:
         super().__init__(
@@ -1345,7 +1345,7 @@ class BaseEnumField(AutoTypedField[Any]):
     def __init__(
         self,
         nullable: bool = False,
-        default: str | type[UnspecifiedDefault] = UnspecifiedDefault,
+        default: T | type[UnspecifiedDefault] | None = UnspecifiedDefault,
         read_only: bool = False,
     ) -> None:
         if self.AUTO_TYPE is None:
