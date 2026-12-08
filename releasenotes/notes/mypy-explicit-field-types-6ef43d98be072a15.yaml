@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    The mypy plugin now resolves explicitly parameterized fields such as
+    ``Field[str](...)``, including generic subclasses, instead of falling back
+    to ``Any``.

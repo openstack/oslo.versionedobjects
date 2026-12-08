@@ -10,8 +10,17 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+from typing import TypeVar
+
 from oslo_versionedobjects import base
 from oslo_versionedobjects import fields
+
+
+T = TypeVar('T')
+
+
+class ListField(fields.Field[list[T]]):
+    pass
 
 
 @base.VersionedObjectRegistry.register
@@ -24,6 +33,8 @@ class BasicFieldsObject(base.VersionedObject):
         'ratio': fields.FloatField(),
         'active': fields.BooleanField(),
         'created_at': fields.DateTimeField(nullable=True, default=None),
+        'raw_string': fields.Field[str](fields.String(), nullable=False),
+        'raw_strings': ListField[str](fields.List(fields.String())),
         'nullable_string': fields.Field[str](
             fields.String(), nullable=True, default=None
         ),
@@ -37,4 +48,6 @@ reveal_type(obj.count)  # N: Revealed type is "int"
 reveal_type(obj.ratio)  # N: Revealed type is "float"
 reveal_type(obj.active)  # N: Revealed type is "bool"
 reveal_type(obj.created_at)  # N: Revealed type is "datetime.datetime | None"
-reveal_type(obj.nullable_string)  # N: Revealed type is "Any"
+reveal_type(obj.raw_string)  # N: Revealed type is "str"
+reveal_type(obj.raw_strings)  # N: Revealed type is "list[str]"
+reveal_type(obj.nullable_string)  # N: Revealed type is "str | None"

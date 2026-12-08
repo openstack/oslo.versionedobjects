@@ -13,6 +13,7 @@
 from collections.abc import Callable
 import os
 
+from mypy import maptype
 from mypy import nodes
 from mypy import plugin as _plugin
 from mypy import types
@@ -142,6 +143,7 @@ class OsloVersionedObjectPlugin(_plugin.Plugin):
         ovo_field_type_name: str,
         args: list[nodes.Expression],
         kwargs: dict[str, nodes.Expression],
+        type_args: list[types.Type] | None = None,
     ) -> types.Type | None:
         # lookup_fully_qualified_or_none requires a dotted name (bare names
         # like a local callable would raise ValueError inside mypy)
@@ -189,6 +191,22 @@ class OsloVersionedObjectPlugin(_plugin.Plugin):
             )
             return None
 
+        # Explicit type applications (e.g. Field[str](...)) carry their
+        # analyzed arguments on the callee rather than on a concrete base.
+        # Map through Field so generic subclasses can also specialise T.
+        if type_args is not None and len(type_args) == len(
+            field_symbol.node.type_vars
+        ):
+            for class_info in field_symbol.node.mro:
+                if class_info.fullname == 'oslo_versionedobjects.fields.Field':
+                    instance = types.Instance(field_symbol.node, type_args)
+                    field_instance = maptype.map_instance_to_supertype(
+                        instance, class_info
+                    )
+                    return self._apply_nullable(
+                        field_instance.args[0], ctx, kwargs
+                    )
+
         # AutoTypedField is a proper generic. We can retrieve its type from
         # this.
         for class_info in field_symbol.node.mro:
@@ -232,10 +250,18 @@ class OsloVersionedObjectPlugin(_plugin.Plugin):
 
             processed_fields.add(field_name)
 
+            callee = v.callee if isinstance(v, nodes.CallExpr) else None
+            type_args = None
+            if isinstance(callee, nodes.IndexExpr) and isinstance(
+                callee.analyzed, nodes.TypeApplication
+            ):
+                type_args = callee.analyzed.types
+                callee = callee.analyzed.expr
+
             if (
                 not isinstance(v, nodes.CallExpr)
-                or not isinstance(v.callee, (nodes.MemberExpr, nodes.NameExpr))
-                or not v.callee.fullname
+                or not isinstance(callee, (nodes.MemberExpr, nodes.NameExpr))
+                or not callee.fullname
             ):
                 self.log(
                     f"Skipping field {field_name}: unexpected AST structure"
@@ -256,7 +282,7 @@ class OsloVersionedObjectPlugin(_plugin.Plugin):
                 }
 
                 resolved = self._get_python_type_from_ovo_field_type(
-                    ctx, v.callee.fullname, args, kwargs
+                    ctx, callee.fullname, args, kwargs, type_args
                 )
                 if resolved is None:
                     all_resolved = False
